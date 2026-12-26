@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Gestor SQLite GitHub</title>
-  <!-- Ruta completa a SQL.js -->
-  <script src="https://cloudflare.com"></script>
   <style>
     :root {
       --primary: #3b82f6;
@@ -21,7 +19,6 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
     
-    /* Cabecera, controles y buscador */
     header {
       background: var(--header); color: var(--text); padding: 14px 15px;
       position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border);
@@ -43,21 +40,18 @@
     button {
       background: #334155; color: var(--text); border: 1px solid #475569; padding: 10px 14px;
       border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
-      transition: opacity 0.15s, transform 0.1s;
     }
     button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
     button.btn-success { background: #15803d; border-color: #16a34a; color: #fff; }
     button.btn-warning { background: #b45309; border-color: #d97706; color: #fff; }
     button:active { opacity: 0.85; transform: scale(0.98); }
 
-    /* Lista de Cards */
     .container { padding: 14px; max-width: 600px; margin: auto; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 12px; margin-bottom: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.25);
       display: flex; gap: 14px; align-items: center; cursor: pointer;
     }
-    .card:active { background: #263349; }
     .card img {
       width: 74px; height: 74px; object-fit: cover; border-radius: 10px;
       flex-shrink: 0; background: #0f172a; border: 1px solid var(--border);
@@ -69,7 +63,6 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
 
-    /* Botón flotante para añadir */
     .fab {
       position: fixed; bottom: 22px; right: 20px; width: 58px; height: 58px;
       border-radius: 50%; background: var(--primary); border: none; color: white; font-size: 30px;
@@ -77,7 +70,6 @@
       box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45); z-index: 20;
     }
 
-    /* Modales */
     .modal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
       backdrop-filter: blur(3px); z-index: 50; align-items: center; justify-content: center; padding: 14px;
@@ -103,7 +95,6 @@
     .action-row { display: flex; gap: 10px; margin-top: 18px; }
     .action-row button { flex: 1; padding: 12px; }
 
-    /* Visor de Imagen con Zoom +- */
     #zoomModal { background: #000000; flex-direction: column; z-index: 100; padding: 0; backdrop-filter: none; }
     .zoom-viewport { width: 100%; flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; }
     #zoomImg { transition: transform 0.2s ease; transform-origin: center center; max-width: 100%; max-height: 100%; }
@@ -112,7 +103,7 @@
       border-top: 1px solid var(--border); width: 100%; justify-content: center;
     }
     .zoom-controls button { font-size: 1.15rem; padding: 10px 18px; background: #1e293b; }
-    #status { font-size: 0.8rem; margin-top: 8px; color: var(--text-muted); }
+    #status { font-size: 0.82rem; margin-top: 8px; color: #38bdf8; font-weight: 500; }
   </style>
 </head>
 <body>
@@ -125,15 +116,14 @@
     <button class="btn-success" onclick="guardarEnGitHub()">💾 Guardar</button>
   </div>
   <input type="search" id="inpBuscar" placeholder="🔍 Buscar por nombre o descripción..." oninput="renderizarCards()">
-  <div id="status">Iniciando motor SQLite...</div>
+  <div id="status">Cargando librería SQLite...</div>
 </header>
 
 <div class="container" id="listaCards"></div>
 
-<!-- Botón flotante + -->
 <button class="fab" onclick="abrirModalNuevo()">+</button>
 
-<!-- Modal Nuevo / Editar Registro -->
+<!-- Modal Nuevo / Editar -->
 <div class="modal" id="modalFormulario">
   <div class="modal-content">
     <button class="close-btn" onclick="cerrarModal('modalFormulario')">✕</button>
@@ -154,7 +144,7 @@
   </div>
 </div>
 
-<!-- Modal Card Ampliada -->
+<!-- Modal Detalle -->
 <div class="modal" id="modalDetalle">
   <div class="modal-content">
     <button class="close-btn" onclick="cerrarModal('modalDetalle')">✕</button>
@@ -186,16 +176,37 @@
   // ==========================================
   // 1. CONFIGURA TUS DATOS DE GITHUB AQUÍ
   // ==========================================
-  const USUARIO = "TU_USUARIO_GITHUB";
-  const REPOSITORIO = "TU_REPOSITORIO";
+  const USUARIO = "Maritimo";
+  const REPOSITORIO = "webmovil";
   const RAMA = "main"; // o "master"
   const RUTA_SQLITE = "datos.sqlite";
+
+  // Construcción por fragmentos para evitar cortes de URL
+  const CDN_HOST = ["cdnjs", "cloudflare", "com"].join(".");
+  const CDN_BASE = `https://${CDN_HOST}/ajax/libs/sql.js/1.10.3/`;
+
+  const GH_HOST = ["api", "github", "com"].join(".");
+  const GH_API_BASE = `https://${GH_HOST}/repos/`;
 
   let SQL = null;
   let db = null;
   let fileSha = null;
   let zoomLevel = 1;
   let editandoId = null;
+
+  function setStatus(msg) {
+    document.getElementById("status").innerText = msg;
+  }
+
+  function cargarScriptSQL() {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = CDN_BASE + "sql-wasm.js";
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("No se pudo descargar sql-wasm.js desde " + CDN_HOST));
+      document.head.appendChild(script);
+    });
+  }
 
   window.onload = async () => {
     const savedToken = localStorage.getItem("gh_sqlite_token");
@@ -206,33 +217,29 @@
     });
 
     try {
-      SQL = await initSqlJs({
-        locateFile: file => `https://cloudflare.com{file}`
+      await cargarScriptSQL();
+      SQL = await window.initSqlJs({
+        locateFile: file => CDN_BASE + file
       });
-      // Creamos una BD inicial en memoria por seguridad
+      
       db = new SQL.Database();
       db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
-      cargarDesdeGitHub();
+      
+      await cargarDesdeGitHub();
     } catch (err) {
-      setStatus("❌ Error cargando librería SQLite: " + err.message);
+      setStatus("❌ Error crítico: " + err.message);
     }
   };
-
-  function setStatus(msg) {
-    document.getElementById("status").innerText = msg;
-  }
 
   // ==========================================
   // 2. CARGAR SQLITE DESDE GITHUB
   // ==========================================
   async function cargarDesdeGitHub() {
-    if (!SQL) {
-      setStatus("❌ El motor SQLite aún no está listo. Recarga la página.");
-      return;
-    }
-    setStatus("Cargando base de datos desde GitHub...");
+    if (!SQL) return setStatus("❌ Motor SQLite no cargado.");
+    setStatus("Conectando con GitHub...");
+    
     const token = document.getElementById("ghToken").value.trim();
-    const url = `https://github.com{USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}?ref=${RAMA}&t=${Date.now()}`;
+    const url = `${GH_API_BASE}${USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}?ref=${RAMA}&t=${Date.now()}`;
     
     const headers = { "Accept": "application/vnd.github.v3+json" };
     if (token) headers["Authorization"] = `token ${token}`;
@@ -240,13 +247,15 @@
     try {
       const res = await fetch(url, { headers });
       if (res.status === 404) {
-        db = new SQL.Database();
-        db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
-        setStatus("BD nueva creada. Añade un dato y pulsa Guardar.");
+        fileSha = null;
+        setStatus("BD nueva lista. Añade un registro y pulsa 💾 Guardar para crear datos.sqlite.");
         renderizarCards();
         return;
       }
-      if (!res.ok) throw new Error("GitHub respondió con código " + res.status);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(`HTTP ${res.status}: ${errJson.message || "Revisa Usuario/Repo/Token"}`);
+      }
 
       const data = await res.json();
       fileSha = data.sha;
@@ -260,9 +269,9 @@
       db = new SQL.Database(bytes);
       db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
       renderizarCards();
-      setStatus("✅ Datos cargados correctamente.");
+      setStatus("✅ Base de datos cargada desde GitHub.");
     } catch (err) {
-      setStatus("❌ Error al cargar: " + err.message);
+      setStatus("⚠️ " + err.message);
     }
   }
 
@@ -270,17 +279,15 @@
   // 3. GUARDAR SQLITE EN GITHUB
   // ==========================================
   async function guardarEnGitHub() {
-    if (!db) {
-      alert("La base de datos no está inicializada. Pulsa 'Recargar' primero.");
-      return;
-    }
+    if (!db) return alert("La base de datos no está inicializada.");
+    
     const token = document.getElementById("ghToken").value.trim();
     if (!token) {
-      alert("Introduce tu Token de GitHub arriba para poder guardar.");
+      alert("Pega tu Token de GitHub arriba antes de guardar.");
       return;
     }
     localStorage.setItem("gh_sqlite_token", token);
-    setStatus("Subiendo cambios a GitHub...");
+    setStatus("Subiendo datos.sqlite a GitHub...");
 
     try {
       const binaryArray = db.export();
@@ -291,9 +298,9 @@
       }
       const base64Content = btoa(binary);
 
-      const url = `https://github.com{USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}`;
+      const url = `${GH_API_BASE}${USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}`;
       const body = {
-        message: "Actualización desde Android",
+        message: "Actualización datos.sqlite desde Android",
         content: base64Content,
         branch: RAMA
       };
@@ -310,12 +317,12 @@
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.message || "Error al guardar");
+        throw new Error(`HTTP ${res.status}: ${errData.message}`);
       }
 
       const result = await res.json();
       fileSha = result.content.sha;
-      setStatus("✅ Guardado en GitHub con éxito.");
+      setStatus("✅ ¡Guardado! Archivo datos.sqlite actualizado en GitHub.");
     } catch (err) {
       setStatus("❌ Error al guardar: " + err.message);
     }
@@ -386,14 +393,14 @@
 
     if (editandoId === null) {
       db.run("INSERT INTO registros (nombre, foto, descripcion) VALUES (?, ?, ?)", [nombre, nuevaFotoBase64 || "", desc]);
-      setStatus("Añadido localmente. Pulsa 'Guardar' para subir a GitHub.");
+      setStatus("Añadido en memoria. Pulsa 💾 Guardar para subirlo a GitHub.");
     } else {
       if (nuevaFotoBase64) {
         db.run("UPDATE registros SET nombre = ?, foto = ?, descripcion = ? WHERE id = ?", [nombre, nuevaFotoBase64, desc, editandoId]);
       } else {
         db.run("UPDATE registros SET nombre = ?, descripcion = ? WHERE id = ?", [nombre, desc, editandoId]);
       }
-      setStatus("Editado localmente. Pulsa 'Guardar' para subir a GitHub.");
+      setStatus("Editado en memoria. Pulsa 💾 Guardar para subirlo a GitHub.");
     }
 
     cerrarModal("modalFormulario");
@@ -405,7 +412,7 @@
     db.run("DELETE FROM registros WHERE id = ?", [id]);
     cerrarModal("modalDetalle");
     renderizarCards();
-    setStatus("Eliminado localmente. Pulsa 'Guardar' para aplicar en GitHub.");
+    setStatus("Eliminado en memoria. Pulsa 💾 Guardar para actualizar GitHub.");
   }
 
   // ==========================================
@@ -420,7 +427,7 @@
     const res = db.exec("SELECT id, nombre, foto, descripcion FROM registros ORDER BY id DESC");
     
     if (res.length === 0) {
-      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>No hay registros aún.</p>";
+      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>No hay registros aún. Pulsa + para crear el primero.</p>";
       return;
     }
 
@@ -434,10 +441,13 @@
       return;
     }
 
+    const svgNS = ["http://www", "w3", "org/2000/svg"].join(".");
+    const svgPlaceholder = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='${svgNS}' width='100' height='100'><rect width='100' height='100' fill='#1e293b'/></svg>`);
+
     filas.forEach(([id, nombre, foto, desc]) => {
       const card = document.createElement("div");
       card.className = "card";
-      const imgSrc = foto || "data:image/svg+xml,<svg xmlns='http://w3.org' width='100' height='100'><rect width='100' height='100' fill='%231e293b'/></svg>";
+      const imgSrc = foto || svgPlaceholder;
       
       card.innerHTML = `
         <img src="${imgSrc}" alt="Foto">
