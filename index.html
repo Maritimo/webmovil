@@ -8,7 +8,8 @@
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <title>Mis Registros SQLite</title>
-  <script src="https://cloudflare.com"></script>
+  <!-- Carga local desde tu propio repositorio -->
+  <script src="./sql-wasm.js"></script>
   <style>
     :root {
       --primary: #3b82f6;
@@ -403,6 +404,16 @@
   let fileSha = null;
   let editandoId = null;
 
+  function obtenerUrlApiGitHub(conCacheBuster = false) {
+    const endpoint = new URL("https://" + ["api", "github", "com"].join("."));
+    endpoint.pathname = `/repos/${USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}`;
+    if (conCacheBuster) {
+      endpoint.searchParams.set("ref", RAMA);
+      endpoint.searchParams.set("t", Date.now());
+    }
+    return endpoint.toString();
+  }
+
   function setStatus(msg, tipo = "info") {
     document.getElementById("status").innerText = msg;
     const dot = document.getElementById("statusDot");
@@ -424,10 +435,10 @@
 
     try {
       if (typeof window.initSqlJs !== "function") {
-        throw new Error("No se cargó la librería sql-wasm.js. Revisa tu conexión.");
+        throw new Error("Falta subir sql-wasm.js a la carpeta del repositorio.");
       }
       SQL = await window.initSqlJs({
-        locateFile: file => `https://cloudflare.com{file}`
+        locateFile: file => `./${file}`
       });
       
       db = new SQL.Database();
@@ -444,7 +455,7 @@
     setStatus("Sincronizando con GitHub...", "info");
     
     const token = document.getElementById("ghToken").value.trim();
-    const url = `https://github.com{USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}?ref=${RAMA}&t=${Date.now()}`;
+    const url = obtenerUrlApiGitHub(true);
     
     const headers = { "Accept": "application/vnd.github.v3+json" };
     if (token) headers["Authorization"] = `token ${token}`;
@@ -500,7 +511,7 @@
       }
       const base64Content = btoa(binary);
 
-      const url = `https://github.com{USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}`;
+      const url = obtenerUrlApiGitHub(false);
       const body = {
         message: "Actualización datos.sqlite desde Android",
         content: base64Content,
@@ -670,9 +681,6 @@
     document.getElementById(id).classList.remove("active");
   }
 
-  // ==========================================
-  // 2. LÓGICA DE ZOOM +- Y ARRASTRE CON EL DEDO
-  // ==========================================
   let zoomLevel = 1;
   let panX = 0;
   let panY = 0;
