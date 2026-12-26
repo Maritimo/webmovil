@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
   <title>Gestor SQLite GitHub</title>
+  <!-- Ruta completa a SQL.js -->
   <script src="https://cloudflare.com"></script>
   <style>
     :root {
@@ -124,7 +125,7 @@
     <button class="btn-success" onclick="guardarEnGitHub()">💾 Guardar</button>
   </div>
   <input type="search" id="inpBuscar" placeholder="🔍 Buscar por nombre o descripción..." oninput="renderizarCards()">
-  <div id="status">Listo.</div>
+  <div id="status">Iniciando motor SQLite...</div>
 </header>
 
 <div class="container" id="listaCards"></div>
@@ -194,7 +195,7 @@
   let db = null;
   let fileSha = null;
   let zoomLevel = 1;
-  let editandoId = null; // null = creando nuevo, número = editando existente
+  let editandoId = null;
 
   window.onload = async () => {
     const savedToken = localStorage.getItem("gh_sqlite_token");
@@ -204,11 +205,17 @@
       localStorage.setItem("gh_sqlite_token", e.target.value.trim());
     });
 
-    SQL = await initSqlJs({
-      locateFile: file => `https://cloudflare.com{file}`
-    });
-    
-    cargarDesdeGitHub();
+    try {
+      SQL = await initSqlJs({
+        locateFile: file => `https://cloudflare.com{file}`
+      });
+      // Creamos una BD inicial en memoria por seguridad
+      db = new SQL.Database();
+      db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
+      cargarDesdeGitHub();
+    } catch (err) {
+      setStatus("❌ Error cargando librería SQLite: " + err.message);
+    }
   };
 
   function setStatus(msg) {
@@ -219,7 +226,11 @@
   // 2. CARGAR SQLITE DESDE GITHUB
   // ==========================================
   async function cargarDesdeGitHub() {
-    setStatus("Cargando base de datos...");
+    if (!SQL) {
+      setStatus("❌ El motor SQLite aún no está listo. Recarga la página.");
+      return;
+    }
+    setStatus("Cargando base de datos desde GitHub...");
     const token = document.getElementById("ghToken").value.trim();
     const url = `https://github.com{USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}?ref=${RAMA}&t=${Date.now()}`;
     
@@ -231,11 +242,11 @@
       if (res.status === 404) {
         db = new SQL.Database();
         db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
-        setStatus("BD nueva creada. Pulsa Guardar para subirla a GitHub.");
+        setStatus("BD nueva creada. Añade un dato y pulsa Guardar.");
         renderizarCards();
         return;
       }
-      if (!res.ok) throw new Error("Error al conectar con GitHub (" + res.status + ")");
+      if (!res.ok) throw new Error("GitHub respondió con código " + res.status);
 
       const data = await res.json();
       fileSha = data.sha;
@@ -249,9 +260,9 @@
       db = new SQL.Database(bytes);
       db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
       renderizarCards();
-      setStatus("Datos cargados correctamente.");
+      setStatus("✅ Datos cargados correctamente.");
     } catch (err) {
-      setStatus("Error: " + err.message);
+      setStatus("❌ Error al cargar: " + err.message);
     }
   }
 
@@ -259,6 +270,10 @@
   // 3. GUARDAR SQLITE EN GITHUB
   // ==========================================
   async function guardarEnGitHub() {
+    if (!db) {
+      alert("La base de datos no está inicializada. Pulsa 'Recargar' primero.");
+      return;
+    }
     const token = document.getElementById("ghToken").value.trim();
     if (!token) {
       alert("Introduce tu Token de GitHub arriba para poder guardar.");
@@ -359,6 +374,7 @@
   }
 
   async function guardarFormulario() {
+    if (!db) return alert("Base de datos no lista.");
     const nombre = document.getElementById("inpNombre").value.trim();
     const desc = document.getElementById("inpDesc").value.trim();
     const fotoFile = document.getElementById("inpFoto").files[0];
@@ -369,11 +385,9 @@
     const nuevaFotoBase64 = await comprimirImagen(fotoFile);
 
     if (editandoId === null) {
-      // Crear nuevo
       db.run("INSERT INTO registros (nombre, foto, descripcion) VALUES (?, ?, ?)", [nombre, nuevaFotoBase64 || "", desc]);
       setStatus("Añadido localmente. Pulsa 'Guardar' para subir a GitHub.");
     } else {
-      // Editar existente
       if (nuevaFotoBase64) {
         db.run("UPDATE registros SET nombre = ?, foto = ?, descripcion = ? WHERE id = ?", [nombre, nuevaFotoBase64, desc, editandoId]);
       } else {
@@ -398,6 +412,7 @@
   // 5. INTERFAZ: BUSCADOR, CARDS, DETALLE Y ZOOM
   // ==========================================
   function renderizarCards() {
+    if (!db) return;
     const contenedor = document.getElementById("listaCards");
     const filtro = document.getElementById("inpBuscar").value.trim().toLowerCase();
     contenedor.innerHTML = "";
