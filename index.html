@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Gestor SQLite GitHub</title>
+  <script src="https://cloudflare.com"></script>
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --bg: #090d16;
+      --header: #0f172a;
+      --card: #1e293b;
+      --input-bg: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+    
+    /* Cabecera, controles y buscador */
+    header {
+      background: var(--header); color: var(--text); padding: 14px 15px;
+      position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    header h1 { margin: 0 0 10px 0; font-size: 1.15rem; font-weight: 700; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    
+    input[type="password"], input[type="text"], input[type="search"], textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.95rem; background: var(--input-bg); color: var(--text);
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    input::placeholder, textarea::placeholder { color: #64748b; }
+    input[type="file"] { color: var(--text-muted); font-size: 0.95rem; padding: 6px 0; }
+
+    .toolbar input { flex: 1; min-width: 130px; }
+    button {
+      background: #334155; color: var(--text); border: 1px solid #475569; padding: 10px 14px;
+      border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.btn-success { background: #15803d; border-color: #16a34a; color: #fff; }
+    button.btn-warning { background: #b45309; border-color: #d97706; color: #fff; }
+    button:active { opacity: 0.85; transform: scale(0.98); }
+
+    /* Lista de Cards */
+    .container { padding: 14px; max-width: 600px; margin: auto; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; margin-bottom: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.25);
+      display: flex; gap: 14px; align-items: center; cursor: pointer;
+    }
+    .card:active { background: #263349; }
+    .card img {
+      width: 74px; height: 74px; object-fit: cover; border-radius: 10px;
+      flex-shrink: 0; background: #0f172a; border: 1px solid var(--border);
+    }
+    .card-info { overflow: hidden; flex: 1; }
+    .card-info h3 { margin: 0 0 5px 0; font-size: 1.05rem; color: #ffffff; }
+    .card-info p {
+      margin: 0; font-size: 0.9rem; color: var(--text-muted); line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* Botón flotante para añadir */
+    .fab {
+      position: fixed; bottom: 22px; right: 20px; width: 58px; height: 58px;
+      border-radius: 50%; background: var(--primary); border: none; color: white; font-size: 30px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45); z-index: 20;
+    }
+
+    /* Modales */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(3px); z-index: 50; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      width: 100%; max-width: 500px; border-radius: 16px;
+      padding: 20px; max-height: 90vh; overflow-y: auto; position: relative;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    }
+    .modal-content h2 { margin-top: 0; font-size: 1.25rem; color: #fff; }
+    .modal-content img {
+      width: 100%; max-height: 320px; object-fit: contain; border-radius: 10px;
+      background: #000; border: 1px solid var(--border); cursor: zoom-in;
+    }
+    .close-btn {
+      position: absolute; top: 14px; right: 14px; background: #dc2626;
+      border: none; color: white; padding: 6px 12px; border-radius: 8px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: var(--text-muted); }
+    .action-row { display: flex; gap: 10px; margin-top: 18px; }
+    .action-row button { flex: 1; padding: 12px; }
+
+    /* Visor de Imagen con Zoom +- */
+    #zoomModal { background: #000000; flex-direction: column; z-index: 100; padding: 0; backdrop-filter: none; }
+    .zoom-viewport { width: 100%; flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; }
+    #zoomImg { transition: transform 0.2s ease; transform-origin: center center; max-width: 100%; max-height: 100%; }
+    .zoom-controls {
+      display: flex; gap: 12px; padding: 14px; background: #0f172a;
+      border-top: 1px solid var(--border); width: 100%; justify-content: center;
+    }
+    .zoom-controls button { font-size: 1.15rem; padding: 10px 18px; background: #1e293b; }
+    #status { font-size: 0.8rem; margin-top: 8px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Mis Registros</h1>
+  <div class="toolbar">
+    <input type="password" id="ghToken" placeholder="Pega tu Token de GitHub...">
+    <button onclick="cargarDesdeGitHub()">🔄 Recargar</button>
+    <button class="btn-success" onclick="guardarEnGitHub()">💾 Guardar</button>
+  </div>
+  <input type="search" id="inpBuscar" placeholder="🔍 Buscar por nombre o descripción..." oninput="renderizarCards()">
+  <div id="status">Listo.</div>
+</header>
+
+<div class="container" id="listaCards"></div>
+
+<!-- Botón flotante + -->
+<button class="fab" onclick="abrirModalNuevo()">+</button>
+
+<!-- Modal Nuevo / Editar Registro -->
+<div class="modal" id="modalFormulario">
+  <div class="modal-content">
+    <button class="close-btn" onclick="cerrarModal('modalFormulario')">✕</button>
+    <h2 id="formTitulo">Nuevo Registro</h2>
+    <div class="form-group">
+      <label>Nombre</label>
+      <input type="text" id="inpNombre" placeholder="Ej. Artículo 1">
+    </div>
+    <div class="form-group">
+      <label id="lblFoto">Foto (Cámara o Galería)</label>
+      <input type="file" id="inpFoto" accept="image/*">
+    </div>
+    <div class="form-group">
+      <label>Descripción</label>
+      <textarea id="inpDesc" rows="4" placeholder="Escribe los detalles..."></textarea>
+    </div>
+    <button class="btn-primary" style="width:100%; padding: 12px;" onclick="guardarFormulario()">Guardar cambios</button>
+  </div>
+</div>
+
+<!-- Modal Card Ampliada -->
+<div class="modal" id="modalDetalle">
+  <div class="modal-content">
+    <button class="close-btn" onclick="cerrarModal('modalDetalle')">✕</button>
+    <h2 id="detNombre" style="padding-right: 45px;"></h2>
+    <img id="detFoto" src="" alt="Foto" onclick="abrirZoom(this.src)">
+    <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; margin: 8px 0 14px 0;">🔍 Toca la imagen para ampliar con zoom</p>
+    <p id="detDesc" style="white-space: pre-wrap; line-height: 1.55; color: #e2e8f0;"></p>
+    <div class="action-row">
+      <button class="btn-warning" id="btnEditar">✏️ Editar</button>
+      <button style="background:#991b1b; border-color:#dc2626;" id="btnEliminar">🗑️ Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Zoom +- -->
+<div class="modal" id="zoomModal">
+  <div class="zoom-viewport">
+    <img id="zoomImg" src="">
+  </div>
+  <div class="zoom-controls">
+    <button onclick="cambiarZoom(-0.4)">➖</button>
+    <button onclick="resetZoom()">100%</button>
+    <button onclick="cambiarZoom(0.4)">➕</button>
+    <button style="background:#dc2626; border-color:#ef4444;" onclick="cerrarModal('zoomModal')">Cerrar</button>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // 1. CONFIGURA TUS DATOS DE GITHUB AQUÍ
+  // ==========================================
+  const USUARIO = "TU_USUARIO_GITHUB";
+  const REPOSITORIO = "TU_REPOSITORIO";
+  const RAMA = "main"; // o "master"
+  const RUTA_SQLITE = "datos.sqlite";
+
+  let SQL = null;
+  let db = null;
+  let fileSha = null;
+  let zoomLevel = 1;
+  let editandoId = null; // null = creando nuevo, número = editando existente
+
+  window.onload = async () => {
+    const savedToken = localStorage.getItem("gh_sqlite_token");
+    if (savedToken) document.getElementById("ghToken").value = savedToken;
+
+    document.getElementById("ghToken").addEventListener("change", (e) => {
+      localStorage.setItem("gh_sqlite_token", e.target.value.trim());
+    });
+
+    SQL = await initSqlJs({
+      locateFile: file => `https://cloudflare.com{file}`
+    });
+    
+    cargarDesdeGitHub();
+  };
+
+  function setStatus(msg) {
+    document.getElementById("status").innerText = msg;
+  }
+
+  // ==========================================
+  // 2. CARGAR SQLITE DESDE GITHUB
+  // ==========================================
+  async function cargarDesdeGitHub() {
+    setStatus("Cargando base de datos...");
+    const token = document.getElementById("ghToken").value.trim();
+    const url = `https://github.com{USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}?ref=${RAMA}&t=${Date.now()}`;
+    
+    const headers = { "Accept": "application/vnd.github.v3+json" };
+    if (token) headers["Authorization"] = `token ${token}`;
+
+    try {
+      const res = await fetch(url, { headers });
+      if (res.status === 404) {
+        db = new SQL.Database();
+        db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
+        setStatus("BD nueva creada. Pulsa Guardar para subirla a GitHub.");
+        renderizarCards();
+        return;
+      }
+      if (!res.ok) throw new Error("Error al conectar con GitHub (" + res.status + ")");
+
+      const data = await res.json();
+      fileSha = data.sha;
+
+      const binaryString = atob(data.content.replace(/\s/g, ''));
+      const bytes = new Uint8Array(binaryString.length);
+      for (let i = 0; i < binaryString.length; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+
+      db = new SQL.Database(bytes);
+      db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
+      renderizarCards();
+      setStatus("Datos cargados correctamente.");
+    } catch (err) {
+      setStatus("Error: " + err.message);
+    }
+  }
+
+  // ==========================================
+  // 3. GUARDAR SQLITE EN GITHUB
+  // ==========================================
+  async function guardarEnGitHub() {
+    const token = document.getElementById("ghToken").value.trim();
+    if (!token) {
+      alert("Introduce tu Token de GitHub arriba para poder guardar.");
+      return;
+    }
+    localStorage.setItem("gh_sqlite_token", token);
+    setStatus("Subiendo cambios a GitHub...");
+
+    try {
+      const binaryArray = db.export();
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < binaryArray.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, binaryArray.subarray(i, i + chunkSize));
+      }
+      const base64Content = btoa(binary);
+
+      const url = `https://github.com{USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}`;
+      const body = {
+        message: "Actualización desde Android",
+        content: base64Content,
+        branch: RAMA
+      };
+      if (fileSha) body.sha = fileSha;
+
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: {
+          "Authorization": `token ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        throw new Error(errData.message || "Error al guardar");
+      }
+
+      const result = await res.json();
+      fileSha = result.content.sha;
+      setStatus("✅ Guardado en GitHub con éxito.");
+    } catch (err) {
+      setStatus("❌ Error al guardar: " + err.message);
+    }
+  }
+
+  // ==========================================
+  // 4. CREAR, EDITAR Y ELIMINAR REGISTROS
+  // ==========================================
+  function comprimirImagen(file) {
+    return new Promise((resolve) => {
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const MAX_WIDTH = 800;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.7));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function abrirModalNuevo() {
+    editandoId = null;
+    document.getElementById("formTitulo").innerText = "Nuevo Registro";
+    document.getElementById("lblFoto").innerText = "Foto (Cámara o Galería)";
+    document.getElementById("inpNombre").value = "";
+    document.getElementById("inpDesc").value = "";
+    document.getElementById("inpFoto").value = "";
+    document.getElementById("modalFormulario").classList.add("active");
+  }
+
+  function abrirModalEditar(id, nombre, desc) {
+    cerrarModal("modalDetalle");
+    editandoId = id;
+    document.getElementById("formTitulo").innerText = "Editar Registro";
+    document.getElementById("lblFoto").innerText = "Cambiar foto (dejar vacío para mantener la actual)";
+    document.getElementById("inpNombre").value = nombre;
+    document.getElementById("inpDesc").value = desc;
+    document.getElementById("inpFoto").value = "";
+    document.getElementById("modalFormulario").classList.add("active");
+  }
+
+  async function guardarFormulario() {
+    const nombre = document.getElementById("inpNombre").value.trim();
+    const desc = document.getElementById("inpDesc").value.trim();
+    const fotoFile = document.getElementById("inpFoto").files[0];
+
+    if (!nombre) return alert("El nombre es obligatorio");
+    setStatus("Procesando...");
+
+    const nuevaFotoBase64 = await comprimirImagen(fotoFile);
+
+    if (editandoId === null) {
+      // Crear nuevo
+      db.run("INSERT INTO registros (nombre, foto, descripcion) VALUES (?, ?, ?)", [nombre, nuevaFotoBase64 || "", desc]);
+      setStatus("Añadido localmente. Pulsa 'Guardar' para subir a GitHub.");
+    } else {
+      // Editar existente
+      if (nuevaFotoBase64) {
+        db.run("UPDATE registros SET nombre = ?, foto = ?, descripcion = ? WHERE id = ?", [nombre, nuevaFotoBase64, desc, editandoId]);
+      } else {
+        db.run("UPDATE registros SET nombre = ?, descripcion = ? WHERE id = ?", [nombre, desc, editandoId]);
+      }
+      setStatus("Editado localmente. Pulsa 'Guardar' para subir a GitHub.");
+    }
+
+    cerrarModal("modalFormulario");
+    renderizarCards();
+  }
+
+  function eliminarRegistro(id) {
+    if (!confirm("¿Seguro que quieres borrar este registro?")) return;
+    db.run("DELETE FROM registros WHERE id = ?", [id]);
+    cerrarModal("modalDetalle");
+    renderizarCards();
+    setStatus("Eliminado localmente. Pulsa 'Guardar' para aplicar en GitHub.");
+  }
+
+  // ==========================================
+  // 5. INTERFAZ: BUSCADOR, CARDS, DETALLE Y ZOOM
+  // ==========================================
+  function renderizarCards() {
+    const contenedor = document.getElementById("listaCards");
+    const filtro = document.getElementById("inpBuscar").value.trim().toLowerCase();
+    contenedor.innerHTML = "";
+
+    const res = db.exec("SELECT id, nombre, foto, descripcion FROM registros ORDER BY id DESC");
+    
+    if (res.length === 0) {
+      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>No hay registros aún.</p>";
+      return;
+    }
+
+    const filas = res[0].values.filter(([id, nombre, foto, desc]) => {
+      if (!filtro) return true;
+      return (nombre || "").toLowerCase().includes(filtro) || (desc || "").toLowerCase().includes(filtro);
+    });
+
+    if (filas.length === 0) {
+      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>No hay coincidencias con tu búsqueda.</p>";
+      return;
+    }
+
+    filas.forEach(([id, nombre, foto, desc]) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const imgSrc = foto || "data:image/svg+xml,<svg xmlns='http://w3.org' width='100' height='100'><rect width='100' height='100' fill='%231e293b'/></svg>";
+      
+      card.innerHTML = `
+        <img src="${imgSrc}" alt="Foto">
+        <div class="card-info">
+          <h3>${escapeHTML(nombre)}</h3>
+          <p>${escapeHTML(desc)}</p>
+        </div>
+      `;
+      card.onclick = () => abrirDetalle(id, nombre, imgSrc, desc);
+      contenedor.appendChild(card);
+    });
+  }
+
+  function abrirDetalle(id, nombre, foto, desc) {
+    document.getElementById("detNombre").innerText = nombre;
+    document.getElementById("detFoto").src = foto;
+    document.getElementById("detDesc").innerText = desc;
+    document.getElementById("btnEditar").onclick = () => abrirModalEditar(id, nombre, desc);
+    document.getElementById("btnEliminar").onclick = () => eliminarRegistro(id);
+    document.getElementById("modalDetalle").classList.add("active");
+  }
+
+  function cerrarModal(id) {
+    document.getElementById(id).classList.remove("active");
+  }
+
+  function abrirZoom(src) {
+    resetZoom();
+    document.getElementById("zoomImg").src = src;
+    document.getElementById("zoomModal").classList.add("active");
+  }
+
+  function cambiarZoom(delta) {
+    zoomLevel = Math.min(Math.max(0.6, zoomLevel + delta), 4);
+    document.getElementById("zoomImg").style.transform = `scale(${zoomLevel})`;
+  }
+
+  function resetZoom() {
+    zoomLevel = 1;
+    document.getElementById("zoomImg").style.transform = "scale(1)";
+  }
+
+  function escapeHTML(str) {
+    return (str || "").replace(/[&<>'"]/g, tag => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+    }[tag]));
+  }
+</script>
+</body>
+</html>
