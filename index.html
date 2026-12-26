@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
   <title>Gestor SQLite GitHub</title>
   <style>
     :root {
@@ -176,8 +178,8 @@
   // ==========================================
   // 1. CONFIGURA TUS DATOS DE GITHUB AQUÍ
   // ==========================================
-  const USUARIO = "Maritimo";
-  const REPOSITORIO = "webmovil";
+  const USUARIO = "TU_USUARIO_GITHUB";
+  const REPOSITORIO = "TU_REPOSITORIO";
   const RAMA = "main"; // o "master"
   const RUTA_SQLITE = "datos.sqlite";
 
@@ -494,6 +496,11 @@
     return (str || "").replace(/[&<>'"]/g, tag => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
     }[tag]));
+  }
+
+  // Registro de Service Worker para instalación como PWA en Android
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
   }
 </script>
 </body>
