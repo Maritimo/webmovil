@@ -3,121 +3,379 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#060913">
   <link id="dynamicManifest" rel="manifest">
   <title>Gestor SQLite GitHub</title>
   <style>
     :root {
       --primary: #3b82f6;
-      --bg: #090d16;
-      --header: #0f172a;
-      --card: #1e293b;
-      --input-bg: #0f172a;
-      --border: #334155;
+      --primary-grad: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      --success-grad: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      --warning-grad: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      --danger-grad: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      --bg: #060913;
+      --header-glass: rgba(15, 23, 42, 0.82);
+      --card: #111827;
+      --card-elevated: #1e293b;
+      --input-bg: rgba(9, 13, 22, 0.75);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-light: rgba(255, 255, 255, 0.14);
       --text: #f8fafc;
       --text-muted: #94a3b8;
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 4px 10px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--border-light);
+      --shadow-modal: 0 25px 50px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 var(--border-light);
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 90px; }
+
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 50% 0%, #172554 0%, transparent 45%);
+      background-attachment: fixed;
+      color: var(--text);
+      padding-bottom: 100px;
+      min-height: 100vh;
+    }
     
+    /* Cabecera estilo Glassmorphism */
     header {
-      background: var(--header); color: var(--text); padding: 14px 15px;
-      position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      background: var(--header-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 16px 16px 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
     }
-    header h1 { margin: 0 0 10px 0; font-size: 1.15rem; font-weight: 700; }
-    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(to right, #ffffff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
     
     input[type="password"], input[type="text"], input[type="search"], textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 0.95rem; background: var(--input-bg); color: var(--text);
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.95rem;
+      background: var(--input-bg);
+      color: var(--text);
       outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
     }
-    input:focus, textarea:focus { border-color: var(--primary); }
+    input:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2), inset 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
     input::placeholder, textarea::placeholder { color: #64748b; }
-    input[type="file"] { color: var(--text-muted); font-size: 0.95rem; padding: 6px 0; }
+    input[type="file"] { color: var(--text-muted); font-size: 0.92rem; padding: 8px 0; }
 
-    .toolbar input { flex: 1; min-width: 130px; }
+    .toolbar input { flex: 1; min-width: 110px; }
+
+    /* Botones con elevación y degradados */
     button {
-      background: #334155; color: var(--text); border: 1px solid #475569; padding: 10px 14px;
-      border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+      background: var(--card-elevated);
+      color: var(--text);
+      border: 1px solid var(--border-light);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
     }
-    button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
-    button.btn-success { background: #15803d; border-color: #16a34a; color: #fff; }
-    button.btn-warning { background: #b45309; border-color: #d97706; color: #fff; }
-    button:active { opacity: 0.85; transform: scale(0.98); }
+    button:active { transform: scale(0.96); filter: brightness(0.92); }
+    button.btn-primary {
+      background: var(--primary-grad);
+      border: none;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    button.btn-success {
+      background: var(--success-grad);
+      border: none;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    button.btn-warning {
+      background: var(--warning-grad);
+      border: none;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    button.btn-danger {
+      background: var(--danger-grad);
+      border: none;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
 
-    .container { padding: 14px; max-width: 600px; margin: auto; }
+    /* Píldora de estado */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 5px 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+      flex-shrink: 0;
+    }
+    #status {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Contenedor y Tarjetas con relieve */
+    .container { padding: 16px; max-width: 620px; margin: auto; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px; margin-bottom: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.25);
-      display: flex; gap: 14px; align-items: center; cursor: pointer;
+      background: linear-gradient(145deg, #162033 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card:active {
+      transform: scale(0.985);
+      border-color: rgba(59, 130, 246, 0.4);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
     }
     .card img {
-      width: 74px; height: 74px; object-fit: cover; border-radius: 10px;
-      flex-shrink: 0; background: #0f172a; border: 1px solid var(--border);
+      width: 76px;
+      height: 76px;
+      object-fit: cover;
+      border-radius: 13px;
+      flex-shrink: 0;
+      background: #060913;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
     }
     .card-info { overflow: hidden; flex: 1; }
-    .card-info h3 { margin: 0 0 5px 0; font-size: 1.05rem; color: #ffffff; }
+    .card-info h3 {
+      margin: 0 0 6px 0;
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.2px;
+    }
     .card-info p {
-      margin: 0; font-size: 0.9rem; color: var(--text-muted); line-height: 1.35;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-chevron {
+      color: #475569;
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding-right: 4px;
     }
 
+    /* Botón Flotante (FAB) */
     .fab {
-      position: fixed; bottom: 22px; right: 20px; width: 58px; height: 58px;
-      border-radius: 50%; background: var(--primary); border: none; color: white; font-size: 30px;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45); z-index: 20;
+      position: fixed;
+      bottom: 24px;
+      right: 22px;
+      width: 60px;
+      height: 60px;
+      border-radius: 20px;
+      background: var(--primary-grad);
+      border: none;
+      color: white;
+      font-size: 30px;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.55), 0 4px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      z-index: 20;
     }
 
+    /* Modales elevados */
     .modal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-      backdrop-filter: blur(3px); z-index: 50; align-items: center; justify-content: center; padding: 14px;
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 14, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
-    .modal.active { display: flex; }
+    .modal.active { display: flex; animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+
     .modal-content {
-      background: var(--card); border: 1px solid var(--border); color: var(--text);
-      width: 100%; max-width: 500px; border-radius: 16px;
-      padding: 20px; max-height: 90vh; overflow-y: auto; position: relative;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      background: linear-gradient(160deg, #162033 0%, #0b1120 100%);
+      border: 1px solid var(--border-light);
+      color: var(--text);
+      width: 100%;
+      max-width: 500px;
+      border-radius: 22px;
+      padding: 22px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: var(--shadow-modal);
     }
-    .modal-content h2 { margin-top: 0; font-size: 1.25rem; color: #fff; }
+    .modal-content h2 { margin-top: 0; font-size: 1.3rem; font-weight: 700; color: #fff; }
     .modal-content img {
-      width: 100%; max-height: 320px; object-fit: contain; border-radius: 10px;
-      background: #000; border: 1px solid var(--border); cursor: zoom-in;
+      width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: #03060c;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+      cursor: zoom-in;
     }
     .close-btn {
-      position: absolute; top: 14px; right: 14px; background: #dc2626;
-      border: none; color: white; padding: 6px 12px; border-radius: 8px;
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 10px;
+      font-size: 1rem;
     }
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; color: var(--text-muted); }
-    .action-row { display: flex; gap: 10px; margin-top: 18px; }
-    .action-row button { flex: 1; padding: 12px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .desc-box {
+      background: rgba(6, 9, 19, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+    }
+    .action-row { display: flex; gap: 12px; margin-top: 20px; }
+    .action-row button { flex: 1; padding: 13px; border-radius: 14px; }
 
+    /* Visor de Imagen con Zoom +- y Arrastre (Pan) */
     #zoomModal { background: #000000; flex-direction: column; z-index: 100; padding: 0; backdrop-filter: none; }
-    .zoom-viewport { width: 100%; flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; }
-    #zoomImg { transition: transform 0.2s ease; transform-origin: center center; max-width: 100%; max-height: 100%; }
-    .zoom-controls {
-      display: flex; gap: 12px; padding: 14px; background: #0f172a;
-      border-top: 1px solid var(--border); width: 100%; justify-content: center;
+    .zoom-viewport {
+      width: 100%;
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      position: relative;
     }
-    .zoom-controls button { font-size: 1.15rem; padding: 10px 18px; background: #1e293b; }
-    #status { font-size: 0.82rem; margin-top: 8px; color: #38bdf8; font-weight: 500; }
+    #zoomImg {
+      max-width: 100%;
+      max-height: 100%;
+      transform-origin: center center;
+      user-select: none;
+      -webkit-user-drag: none;
+      cursor: grab;
+      will-change: transform;
+    }
+    #zoomImg:active { cursor: grabbing; }
+    .zoom-hint {
+      position: absolute;
+      top: 14px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-light);
+      color: #cbd5e1;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      pointer-events: none;
+      z-index: 102;
+    }
+    .zoom-controls {
+      display: flex;
+      gap: 12px;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-light);
+      width: 100%;
+      justify-content: center;
+      z-index: 102;
+    }
+    .zoom-controls button { font-size: 1.1rem; padding: 11px 18px; border-radius: 14px; }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>Mis Registros</h1>
+  <div class="header-top">
+    <h1>Mis Registros</h1>
+  </div>
   <div class="toolbar">
-    <input type="password" id="ghToken" placeholder="Pega tu Token de GitHub...">
-    <button onclick="cargarDesdeGitHub()">🔄 Recargar</button>
+    <input type="password" id="ghToken" placeholder="Token de GitHub...">
+    <button onclick="cargarDesdeGitHub()" title="Recargar desde GitHub">🔄</button>
     <button class="btn-success" onclick="guardarEnGitHub()">💾 Guardar</button>
   </div>
-  <input type="search" id="inpBuscar" placeholder="🔍 Buscar por nombre o descripción..." oninput="renderizarCards()">
-  <div id="status">Cargando librería SQLite...</div>
+  <input type="search" id="inpBuscar" placeholder="🔍 Filtrar por nombre o descripción..." oninput="renderizarCards()">
+  <div class="status-bar">
+    <span class="status-dot" id="statusDot"></span>
+    <div id="status">Cargando librería SQLite...</div>
+  </div>
 </header>
 
 <div class="container" id="listaCards"></div>
@@ -141,7 +399,7 @@
       <label>Descripción</label>
       <textarea id="inpDesc" rows="4" placeholder="Escribe los detalles..."></textarea>
     </div>
-    <button class="btn-primary" style="width:100%; padding: 12px;" onclick="guardarFormulario()">Guardar cambios</button>
+    <button class="btn-primary" style="width:100%; padding: 14px; font-size: 1rem;" onclick="guardarFormulario()">Guardar en lista</button>
   </div>
 </div>
 
@@ -151,25 +409,26 @@
     <button class="close-btn" onclick="cerrarModal('modalDetalle')">✕</button>
     <h2 id="detNombre" style="padding-right: 45px;"></h2>
     <img id="detFoto" src="" alt="Foto" onclick="abrirZoom(this.src)">
-    <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; margin: 8px 0 14px 0;">🔍 Toca la imagen para ampliar con zoom</p>
-    <p id="detDesc" style="white-space: pre-wrap; line-height: 1.55; color: #e2e8f0;"></p>
+    <p style="font-size: 0.78rem; color: var(--text-muted); text-align: center; margin: 10px 0 14px 0;">🔍 Toca la imagen para ampliar con zoom</p>
+    <div class="desc-box" id="detDesc"></div>
     <div class="action-row">
       <button class="btn-warning" id="btnEditar">✏️ Editar</button>
-      <button style="background:#991b1b; border-color:#dc2626;" id="btnEliminar">🗑️ Eliminar</button>
+      <button class="btn-danger" id="btnEliminar">🗑️ Eliminar</button>
     </div>
   </div>
 </div>
 
-<!-- Modal Zoom +- -->
+<!-- Modal Zoom +- con Arrastre -->
 <div class="modal" id="zoomModal">
-  <div class="zoom-viewport">
+  <div class="zoom-viewport" id="zoomViewport">
+    <span class="zoom-hint" id="zoomHint">Amplía con ➕ y arrastra para mover</span>
     <img id="zoomImg" src="">
   </div>
   <div class="zoom-controls">
-    <button onclick="cambiarZoom(-0.4)">➖</button>
-    <button onclick="resetZoom()">100%</button>
-    <button onclick="cambiarZoom(0.4)">➕</button>
-    <button style="background:#dc2626; border-color:#ef4444;" onclick="cerrarModal('zoomModal')">Cerrar</button>
+    <button onclick="cambiarZoom(-0.5)">➖</button>
+    <button onclick="resetZoom()" id="btnZoomLevel">100%</button>
+    <button onclick="cambiarZoom(0.5)">➕</button>
+    <button class="btn-danger" onclick="cerrarModal('zoomModal')">Cerrar</button>
   </div>
 </div>
 
@@ -191,11 +450,9 @@
     canvas.height = 512;
     const ctx = canvas.getContext("2d");
 
-    // Fondo redondeado oscuro
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(0, 0, 512, 512);
 
-    // Dibujo de cilindros de base de datos en azul
     ctx.fillStyle = "#1d4ed8";
     ctx.beginPath(); ctx.ellipse(256, 350, 120, 45, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillRect(136, 260, 240, 90);
@@ -214,8 +471,8 @@
       short_name: "Registros",
       start_url: window.location.href.split("?")[0],
       display: "standalone",
-      background_color: "#090d16",
-      theme_color: "#0f172a",
+      background_color: "#060913",
+      theme_color: "#060913",
       orientation: "portrait",
       icons: [
         { src: pngIconUrl, sizes: "512x512", type: "image/png", purpose: "any" },
@@ -243,11 +500,15 @@
   let SQL = null;
   let db = null;
   let fileSha = null;
-  let zoomLevel = 1;
   let editandoId = null;
 
-  function setStatus(msg) {
+  function setStatus(msg, tipo = "info") {
     document.getElementById("status").innerText = msg;
+    const dot = document.getElementById("statusDot");
+    const colores = { ok: "#10b981", warn: "#f59e0b", err: "#ef4444", info: "#38bdf8" };
+    const color = colores[tipo] || colores.info;
+    dot.style.background = color;
+    dot.style.boxShadow = `0 0 8px ${color}`;
   }
 
   function cargarScriptSQL() {
@@ -268,6 +529,8 @@
       localStorage.setItem("gh_sqlite_token", e.target.value.trim());
     });
 
+    inicializarEventosZoom();
+
     try {
       await cargarScriptSQL();
       SQL = await window.initSqlJs({
@@ -279,13 +542,13 @@
       
       await cargarDesdeGitHub();
     } catch (err) {
-      setStatus("❌ Error crítico: " + err.message);
+      setStatus("Error crítico: " + err.message, "err");
     }
   };
 
   async function cargarDesdeGitHub() {
-    if (!SQL) return setStatus("❌ Motor SQLite no cargado.");
-    setStatus("Conectando con GitHub...");
+    if (!SQL) return setStatus("Motor SQLite no cargado.", "err");
+    setStatus("Sincronizando con GitHub...", "info");
     
     const token = document.getElementById("ghToken").value.trim();
     const url = `${GH_API_BASE}${USUARIO}/${REPOSITORIO}/contents/${RUTA_SQLITE}?ref=${RAMA}&t=${Date.now()}`;
@@ -297,7 +560,7 @@
       const res = await fetch(url, { headers });
       if (res.status === 404) {
         fileSha = null;
-        setStatus("BD nueva lista. Añade un registro y pulsa 💾 Guardar.");
+        setStatus("BD nueva lista. Añade un registro y pulsa Guardar.", "warn");
         renderizarCards();
         return;
       }
@@ -318,9 +581,9 @@
       db = new SQL.Database(bytes);
       db.run("CREATE TABLE IF NOT EXISTS registros (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, foto TEXT, descripcion TEXT);");
       renderizarCards();
-      setStatus("✅ Base de datos cargada desde GitHub.");
+      setStatus("Base de datos sincronizada.", "ok");
     } catch (err) {
-      setStatus("⚠️ " + err.message);
+      setStatus(err.message, "err");
     }
   }
 
@@ -333,7 +596,7 @@
       return;
     }
     localStorage.setItem("gh_sqlite_token", token);
-    setStatus("Subiendo datos.sqlite a GitHub...");
+    setStatus("Subiendo datos.sqlite a GitHub...", "info");
 
     try {
       const binaryArray = db.export();
@@ -368,9 +631,9 @@
 
       const result = await res.json();
       fileSha = result.content.sha;
-      setStatus("✅ ¡Guardado! Archivo datos.sqlite actualizado en GitHub.");
+      setStatus("Guardado en GitHub correctamente.", "ok");
     } catch (err) {
-      setStatus("❌ Error al guardar: " + err.message);
+      setStatus("Error al guardar: " + err.message, "err");
     }
   }
 
@@ -416,7 +679,7 @@
     cerrarModal("modalDetalle");
     editandoId = id;
     document.getElementById("formTitulo").innerText = "Editar Registro";
-    document.getElementById("lblFoto").innerText = "Cambiar foto (dejar vacío para mantener la actual)";
+    document.getElementById("lblFoto").innerText = "Cambiar foto (vacío para conservar)";
     document.getElementById("inpNombre").value = nombre;
     document.getElementById("inpDesc").value = desc;
     document.getElementById("inpFoto").value = "";
@@ -430,20 +693,20 @@
     const fotoFile = document.getElementById("inpFoto").files[0];
 
     if (!nombre) return alert("El nombre es obligatorio");
-    setStatus("Procesando...");
+    setStatus("Procesando imagen...", "info");
 
     const nuevaFotoBase64 = await comprimirImagen(fotoFile);
 
     if (editandoId === null) {
       db.run("INSERT INTO registros (nombre, foto, descripcion) VALUES (?, ?, ?)", [nombre, nuevaFotoBase64 || "", desc]);
-      setStatus("Añadido en memoria. Pulsa 💾 Guardar para subirlo a GitHub.");
+      setStatus("Añadido localmente. Pulsa Guardar para subir.", "warn");
     } else {
       if (nuevaFotoBase64) {
         db.run("UPDATE registros SET nombre = ?, foto = ?, descripcion = ? WHERE id = ?", [nombre, nuevaFotoBase64, desc, editandoId]);
       } else {
         db.run("UPDATE registros SET nombre = ?, descripcion = ? WHERE id = ?", [nombre, desc, editandoId]);
       }
-      setStatus("Editado en memoria. Pulsa 💾 Guardar para subirlo a GitHub.");
+      setStatus("Editado localmente. Pulsa Guardar para subir.", "warn");
     }
 
     cerrarModal("modalFormulario");
@@ -455,7 +718,7 @@
     db.run("DELETE FROM registros WHERE id = ?", [id]);
     cerrarModal("modalDetalle");
     renderizarCards();
-    setStatus("Eliminado en memoria. Pulsa 💾 Guardar para actualizar GitHub.");
+    setStatus("Eliminado localmente. Pulsa Guardar para subir.", "warn");
   }
 
   function renderizarCards() {
@@ -467,7 +730,7 @@
     const res = db.exec("SELECT id, nombre, foto, descripcion FROM registros ORDER BY id DESC");
     
     if (res.length === 0) {
-      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>No hay registros aún. Pulsa + para crear el primero.</p>";
+      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:40px;'>No hay registros aún.<br>Pulsa <b>+</b> abajo a la derecha para crear el primero.</p>";
       return;
     }
 
@@ -477,12 +740,12 @@
     });
 
     if (filas.length === 0) {
-      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:30px;'>No hay coincidencias con tu búsqueda.</p>";
+      contenedor.innerHTML = "<p style='text-align:center;color:#64748b;margin-top:40px;'>No hay coincidencias con tu búsqueda.</p>";
       return;
     }
 
     const svgNS = ["http://www", "w3", "org/2000/svg"].join(".");
-    const svgPlaceholder = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='${svgNS}' width='100' height='100'><rect width='100' height='100' fill='#1e293b'/></svg>`);
+    const svgPlaceholder = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='${svgNS}' width='100' height='100'><rect width='100' height='100' fill='#0f172a'/></svg>`);
 
     filas.forEach(([id, nombre, foto, desc]) => {
       const card = document.createElement("div");
@@ -493,8 +756,9 @@
         <img src="${imgSrc}" alt="Foto">
         <div class="card-info">
           <h3>${escapeHTML(nombre)}</h3>
-          <p>${escapeHTML(desc)}</p>
+          <p>${escapeHTML(desc || "Sin descripción")}</p>
         </div>
+        <span class="card-chevron">›</span>
       `;
       card.onclick = () => abrirDetalle(id, nombre, imgSrc, desc);
       contenedor.appendChild(card);
@@ -504,7 +768,7 @@
   function abrirDetalle(id, nombre, foto, desc) {
     document.getElementById("detNombre").innerText = nombre;
     document.getElementById("detFoto").src = foto;
-    document.getElementById("detDesc").innerText = desc;
+    document.getElementById("detDesc").innerText = desc || "Sin descripción";
     document.getElementById("btnEditar").onclick = () => abrirModalEditar(id, nombre, desc);
     document.getElementById("btnEliminar").onclick = () => eliminarRegistro(id);
     document.getElementById("modalDetalle").classList.add("active");
@@ -514,20 +778,108 @@
     document.getElementById(id).classList.remove("active");
   }
 
+  // ==========================================
+  // 4. LÓGICA DE ZOOM +- Y ARRASTRE CON EL DEDO
+  // ==========================================
+  let zoomLevel = 1;
+  let panX = 0;
+  let panY = 0;
+  let isDragging = false;
+  let startX = 0;
+  let startY = 0;
+  let lastTapTime = 0;
+
+  function actualizarTransformZoom(animar = false) {
+    const img = document.getElementById("zoomImg");
+    img.style.transition = animar ? "transform 0.2s ease-out" : "none";
+    img.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomLevel})`;
+    document.getElementById("btnZoomLevel").innerText = Math.round(zoomLevel * 100) + "%";
+    document.getElementById("zoomHint").innerText = zoomLevel > 1 
+      ? "Arrastra con un dedo para mover • Doble toque para centrar" 
+      : "Amplía con ➕ o doble toque";
+  }
+
   function abrirZoom(src) {
-    resetZoom();
     document.getElementById("zoomImg").src = src;
+    resetZoom();
     document.getElementById("zoomModal").classList.add("active");
   }
 
   function cambiarZoom(delta) {
-    zoomLevel = Math.min(Math.max(0.6, zoomLevel + delta), 4);
-    document.getElementById("zoomImg").style.transform = `scale(${zoomLevel})`;
+    zoomLevel = Math.min(Math.max(1, zoomLevel + delta), 5);
+    if (zoomLevel === 1) {
+      panX = 0;
+      panY = 0;
+    }
+    actualizarTransformZoom(true);
   }
 
   function resetZoom() {
     zoomLevel = 1;
-    document.getElementById("zoomImg").style.transform = "scale(1)";
+    panX = 0;
+    panY = 0;
+    actualizarTransformZoom(true);
+  }
+
+  function inicializarEventosZoom() {
+    const viewport = document.getElementById("zoomViewport");
+
+    // Eventos táctiles para Android
+    viewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          // Doble toque: alternar zoom 2.5x / 1x
+          if (zoomLevel > 1) {
+            resetZoom();
+          } else {
+            zoomLevel = 2.5;
+            panX = 0;
+            panY = 0;
+            actualizarTransformZoom(true);
+          }
+          lastTapTime = 0;
+          return;
+        }
+        lastTapTime = now;
+
+        if (zoomLevel > 1) {
+          isDragging = true;
+          startX = e.touches[0].clientX - panX;
+          startY = e.touches[0].clientY - panY;
+        }
+      }
+    }, { passive: true });
+
+    viewport.addEventListener("touchmove", (e) => {
+      if (!isDragging || e.touches.length !== 1 || zoomLevel <= 1) return;
+      panX = e.touches[0].clientX - startX;
+      panY = e.touches[0].clientY - startY;
+      actualizarTransformZoom(false);
+    }, { passive: true });
+
+    viewport.addEventListener("touchend", () => {
+      isDragging = false;
+    });
+
+    // Eventos de ratón (por si lo abres desde PC)
+    viewport.addEventListener("mousedown", (e) => {
+      if (zoomLevel <= 1) return;
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging || zoomLevel <= 1) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      actualizarTransformZoom(false);
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+    });
   }
 
   function escapeHTML(str) {
