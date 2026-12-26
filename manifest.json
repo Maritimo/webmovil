@@ -1,7 +1,7 @@
 {
   "name": "Mis Registros SQLite",
   "short_name": "Registros",
-  "description": "Gestor personal de registros con fotos y base de datos SQLite en GitHub.",
+  "description": "Gestor personal de registros con fotos y base de datos SQLite.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
