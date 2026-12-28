@@ -530,7 +530,7 @@
 
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(`HTTP ${res.status}: ${errData.message}`);
+        throw new Error(`HTTP ${res.status} en ${url}`);
       }
 
       const result = await res.json();
